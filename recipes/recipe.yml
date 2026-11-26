@@ -21,6 +21,8 @@ modules:
         - tesseract-langpack-ind
         - poppler-utils
         - iotop
+        - gcc
+        - glibc-devel
         - freerdp        # provides /usr/bin/xfreerdp
 
   - type: systemd
