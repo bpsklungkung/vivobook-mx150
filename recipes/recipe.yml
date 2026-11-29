@@ -23,6 +23,7 @@ modules:
         - iotop
         - gcc
         - glibc-devel
+        - gcc-c++
         - freerdp        # provides /usr/bin/xfreerdp
 
   - type: systemd
