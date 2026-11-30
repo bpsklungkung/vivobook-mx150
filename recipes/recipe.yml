@@ -21,10 +21,33 @@ modules:
         - tesseract-langpack-ind
         - poppler-utils
         - iotop
-        - gcc
-        - glibc-devel
-        - gcc-c++
         - freerdp        # provides /usr/bin/xfreerdp
+
+        # Toolchain (rust itself comes from rustup in $HOME)
+        - gcc
+        - gcc-c++
+        - glibc-devel
+        - clang
+        - cmake
+        - mold
+        - git
+
+        # GPUI / Zed build dependencies
+        - alsa-lib-devel
+        - fontconfig-devel
+        - wayland-devel
+        - libxcb-devel
+        - libxkbcommon-devel
+        - libxkbcommon-x11-devel
+        - openssl-devel
+        - libzstd-devel
+        - sqlite-devel
+        - vulkan-loader
+        - perl-FindBin
+        - perl-IPC-Cmd
+        - perl-File-Compare
+        - perl-File-Copy
+        - perl-lib
 
   - type: systemd
     system:
