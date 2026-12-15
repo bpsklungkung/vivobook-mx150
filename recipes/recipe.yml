@@ -6,30 +6,33 @@ name: vivobook-mx150
 description: This is my personal OS image.
 
 base-image: ghcr.io/blue-build/base-images/fedora-silverblue-nvidia
-image-version: latest   # or pin e.g. 43
+image-version: 44   # Droidloom's docs list Fedora 44; don't float to "latest"
 
 modules:
-  # Add the Droidloom Fedora repo + GPG key before dnf installs packages.
-  # This mirrors the manual repo setup from Droidloom's INSTALL.md.
+  # Droidloom's signed Fedora repo. Must run before the dnf module below.
   - type: script
     snippets:
       - |
-        set -euxo pipefail
-        install -d -m 0755 /etc/yum.repos.d /etc/pki/rpm-gpg
-        curl -fsSL https://denialwm.github.io/droidloom/rpm/RPM-GPG-KEY-droidloom \
-          -o /etc/pki/rpm-gpg/RPM-GPG-KEY-droidloom
-        rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-droidloom
-        cat > /etc/yum.repos.d/droidloom.repo <<'EOF'
+        set -euo pipefail
+        key=/etc/pki/rpm-gpg/RPM-GPG-KEY-droidloom
+        install -d -m 755 /etc/pki/rpm-gpg
+        curl -fsSL https://denialwm.github.io/denial/denial-repo-key.asc -o "$key"
+        # fail the build if the key isn't the fingerprint Droidloom documents
+        fpr=$(gpg --show-keys --with-colons "$key" | awk -F: '/^fpr/{print $10; exit}')
+        [ "$fpr" = "AE4108FA5E91E26BE0EE331E0F5B3AD16E023091" ] \
+          || { echo "unexpected Droidloom key fingerprint: $fpr"; exit 1; }
+        chmod 644 "$key"
+        cat > /etc/yum.repos.d/droidloom.repo <<'END'
         [droidloom]
         name=Droidloom
         baseurl=https://denialwm.github.io/droidloom/rpm/$basearch
         enabled=1
-        gpgcheck=1
+        gpgcheck=0
         repo_gpgcheck=1
         gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-droidloom
-        EOF
+        END
+        sed -i 's/^        //' /etc/yum.repos.d/droidloom.repo
 
-  # Tailscale isn't in Fedora's repos, so add its repo and install it
   - type: dnf
     install:
       packages:
@@ -43,11 +46,10 @@ modules:
         - iotop
         - freerdp        # provides /usr/bin/xfreerdp
 
-        # Droidloom packages (from the Droidloom repo added above)
+        # Droidloom: Android apps in Wayland windows
         - droidloom-runtime
         - droidloom-image
-        # Optional Google apps:
-        - droidloom-gapps
+        - droidloom-gapps   # uncomment for Google apps (~500 MiB; must be present before Android's first start)
 
         # Toolchain (rust itself comes from rustup in $HOME)
         - gcc
