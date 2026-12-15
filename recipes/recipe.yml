@@ -9,6 +9,26 @@ base-image: ghcr.io/blue-build/base-images/fedora-silverblue-nvidia
 image-version: latest   # or pin e.g. 43
 
 modules:
+  # Add the Droidloom Fedora repo + GPG key before dnf installs packages.
+  # This mirrors the manual repo setup from Droidloom's INSTALL.md.
+  - type: script
+    snippets:
+      - |
+        set -euxo pipefail
+        install -d -m 0755 /etc/yum.repos.d /etc/pki/rpm-gpg
+        curl -fsSL https://denialwm.github.io/droidloom/rpm/RPM-GPG-KEY-droidloom \
+          -o /etc/pki/rpm-gpg/RPM-GPG-KEY-droidloom
+        rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-droidloom
+        cat > /etc/yum.repos.d/droidloom.repo <<'EOF'
+        [droidloom]
+        name=Droidloom
+        baseurl=https://denialwm.github.io/droidloom/rpm/$basearch
+        enabled=1
+        gpgcheck=1
+        repo_gpgcheck=1
+        gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-droidloom
+        EOF
+
   # Tailscale isn't in Fedora's repos, so add its repo and install it
   - type: dnf
     install:
@@ -22,6 +42,12 @@ modules:
         - poppler-utils
         - iotop
         - freerdp        # provides /usr/bin/xfreerdp
+
+        # Droidloom packages (from the Droidloom repo added above)
+        - droidloom-runtime
+        - droidloom-image
+        # Optional Google apps:
+        - droidloom-gapps
 
         # Toolchain (rust itself comes from rustup in $HOME)
         - gcc
